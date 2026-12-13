@@ -31,9 +31,25 @@ Pytest 的 JUnit XML 提供测试标识、模块、耗时、失败信息和执�
 
 ## 证据范围与可移植性
 
-每次运行独占一个 `runs/phase10-YYYYMMDD-HHMMSS-ffffff/`。入口将同一时间戳映射为阶段 06 至 09 的目录名，以已有环境变量交给原 fixture。fixture 仍独占创建 `cases/`。报告根据本轮映射和用例标识读取证据。MR-003、MR-004 和 NEG-008 有显式函数名映射。
+每次运行独占一个 `runs/phase10-YYYYMMDD-HHMMSS-ffffff/`。入口将同一时间戳映射为阶段 06、07、08、09 和 11 的目录名，以环境变量交给各阶段 fixture。fixture 独占创建 `cases/`。报告根据本轮映射和用例标识读取证据。MR-003、MR-004 和 NEG-008 有显式函数名映射。HIST 用例从阶段 11 的 `historical-case.json` 关联 Issue、修复 PR 与提交，上游修复状态独立于本轮执行结果。[历史研究](historical-defect-study.md)
 
 `evidence-index.json` 保存本轮阶段目录、用例归属及真实文件链接。链接从报告目录计算相对位置，项目整体移动后可继续访问。读取时校验目录和文件实际归属，拒绝任意本机路径、越界路径、链接以及带协议的正文引用。JSON 解析、输出文件签名及可用的正文长度元数据用于发现证据异常。缺失和损坏的证据显示提示，原始 Pytest 结果按事实保留。
+
+移动报告时，把报告目录与对应的五个证据目录放在同一个 `runs/` 下，保留其目录名。历史文档的 `runs/` 链接只适用于本机开发证据。普通丢失或损坏证据产生警告时，PASS 仍表示实际测试执行结果。使用证据索引与报告提示独立核对证据完整性。
+
+## 执行文件溯源
+
+运行器在启动测试前取得 Git HEAD、工作区状态和执行文件摘要，写入 `run-metadata.json` 与 `summary.json` 的 `run.source`。HTML 展示状态和条目数量。
+
+| 字段 | 含义 |
+| --- | --- |
+| `workspace_status` | 执行范围内源码或配置有变更、有未跟踪执行文件或存在暂存变更时为 DIRTY。相关检查完整且没有这些变更时为 CLEAN。Git 查询失败或无法完整判断时为 UNKNOWN。 |
+| `tracked_execution_changes` | 当前执行范围内有 Git 修改的相对路径，包含已暂存和未暂存修改。 |
+| `index_changed` | Git 暂存区中是否存在变更。 |
+| `untracked_execution_files` | 实际执行文件与 Git 跟踪清单之差。 |
+| `execution_file_sha256` | 启动前文件的相对路径及 SHA-256，包含入口、测试与 DocQA Python 源码、HTML 模板、依赖和配置。Git 不可用时仍可保存这一清单。 |
+
+Git 工作区读取使用 NUL 分隔的 porcelain 输出。样本、环境变量文件、历史运行目录及文档不进入执行文件摘要。HEAD 标识仓库基线，摘要用于检验工作区实际字节。[Git 状态输出格式](https://git-scm.com/docs/git-status#_porcelain_format_version_1)
 
 ## 报告布局与参考来源
 

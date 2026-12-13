@@ -67,6 +67,21 @@ def test_regression_statuses(tmp_path: Path, status: str, exit_code: int) -> Non
     assert result["exit_code"] == exit_code
 
 
+def test_report_displays_source_without_changing_pass_on_evidence_warning(tmp_path: Path) -> None:
+    run, metadata = _setup(tmp_path, [UNIT], [MERGE])
+    metadata["source"] = {
+        "workspace_status": "DIRTY", "index_changed": True, "tracked_execution_changes": ["run_tests.py"],
+        "untracked_execution_files": ["docqa/run_source.py"], "execution_file_sha256": {"run_tests.py": "a" * 64},
+    }
+    result = write_report(tmp_path, run, metadata)
+    assert (result["status"], result["exit_code"]) == ("PASS", 0)
+    assert result["warnings"] and result["run"]["source"] == metadata["source"]
+    html = (run / "report.html").read_text(encoding="utf-8")
+    assert "<dt>执行范围状态</dt><dd>DIRTY</dd>" in html
+    assert "<dt>暂存区变更</dt><dd>有</dd>" in html and "<dt>未跟踪执行文件</dt><dd>1</dd>" in html
+    assert "证据完整性需结合证据索引与提示独立核对" in html
+
+
 @pytest.mark.parametrize(("declared", "cases"), [
     (34, []), (3, [MERGE]), (0, [MERGE]),
 ], ids=["declared-34-empty", "declared-too-many", "declared-too-few"])

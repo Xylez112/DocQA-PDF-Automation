@@ -5,6 +5,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -108,6 +109,20 @@ def test_runner_isolates_historical_evidence_between_rounds(workspace: Path, mon
         assert artifact["path"] == f"runs/{phase_name}/cases/HIST-001/historical-case.json"
         case_paths.append(workspace / artifact["path"])
     assert case_paths[0] != case_paths[1] and all(path.is_file() for path in case_paths)
+
+
+def test_runner_preserves_snapshot_for_project_without_git(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    content = b"example = 1\n"
+    (workspace / "run_tests.py").write_bytes(content)
+    _fake_pytest(monkeypatch, {"unit": 0, "integration": 0})
+    assert run_tests.run(workspace) == 0
+    run = _files(workspace)
+    metadata = json.loads((run / "run-metadata.json").read_text(encoding="utf-8"))
+    summary = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    source = metadata["source"]
+    assert source == summary["run"]["source"]
+    assert source["workspace_status"] == "UNKNOWN"
+    assert source["execution_file_sha256"] == {"run_tests.py": sha256(content).hexdigest()}
 
 
 def test_failed_process_still_reports_remaining_suite(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:

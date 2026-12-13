@@ -2,6 +2,8 @@
 
 核实日期为 2026-12-08（北京时间）。服务地址为 `http://localhost:8080`。
 
+本页保留阶段 01 的声明与实测快照。「本次」及 UNKNOWN 以当时证据为准。当前回归行为及后续核实范围见 [合并](merge-test-cases.md)、[拆分](split-test-cases.md)、[旋转](rotate-test-cases.md)、[重排](reorder-test-cases.md) 和 [fileOrder 历史回归](historical-defect-study.md)。文中 `runs/` 链接是开发工作区的本地证据。
+
 - **文档声明**来自本机 Swagger 配置指向的 [GET /v1/api-docs](http://localhost:8080/v1/api-docs)。本次返回 HTTP 200 和 `application/json`，`openapi=3.0.3`，`info.version=3.5.0`。原件为 [openapi.json](../runs/phase01-20261208-234318-312/openapi.json)。
 - **本次实测**来自本机 HTTP 诊断。请求参数、响应头、原始响应体和文件检查结果见[本次证据](../runs/phase01-20261208-234318-312/README.md)。
 - **UNKNOWN**表示本机文档未明确声明或本次未实测。表内「未声明」专指 OpenAPI 未给出对应键。必填、默认值与枚举列分别按 `required`、`default` 和 `enum` 记录。

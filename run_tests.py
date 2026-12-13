@@ -14,6 +14,7 @@ from time import monotonic
 
 from docqa.report_evidence import phase_run_names
 from docqa.reporter import SUITES, write_report
+from docqa.run_source import capture_source
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 SERVICE_URL = "http://localhost:8080"
@@ -43,6 +44,8 @@ def create_run_dir(project: Path, when: datetime) -> Path:
 
 def read_git_sha(project: Path) -> str:
     """记录当前提交，Git 不可用时明确显示 UNKNOWN。"""
+    if not (project / ".git").exists():
+        return "UNKNOWN"
     try:
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=project, capture_output=True,
@@ -107,7 +110,8 @@ def run(project: Path = PROJECT_ROOT) -> int:
     metadata: dict = {
         "project": "DocQA", "run_id": run_dir.name, "started_at": started.isoformat(),
         "service": "Stirling PDF", "service_url": SERVICE_URL, "service_version": "UNKNOWN",
-        "git_sha": read_git_sha(project), "python_version": platform.python_version(),
+        "git_sha": read_git_sha(project), "source": capture_source(project),
+        "python_version": platform.python_version(),
         "pytest_version": "UNKNOWN", "platform": platform.platform(), "phase_runs": names,
         "commands": {}, "execution_errors": [],
     }

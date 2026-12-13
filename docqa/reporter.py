@@ -31,6 +31,7 @@ _MODULES = {
     "tests/unit/test_rotation.py": "旋转检查器",
     "tests/unit/test_reporter.py": "报告与运行器",
     "tests/unit/test_runner.py": "报告与运行器",
+    "tests/unit/test_run_source.py": "报告与运行器",
     "tests/unit/test_historical_oracle.py": "Quality Oracle",
     "tests/integration/test_merge.py": "合并",
     "tests/integration/test_split.py": "拆分",
@@ -319,13 +320,21 @@ def _render(result: dict, run_dir: Path) -> str:
     run = result["run"]
     status = result["status"]
     totals = result["regression"]
+    source = run.get("source", {})
+    tracked = source.get("tracked_execution_changes")
+    untracked = source.get("untracked_execution_files")
+    index_changed = source.get("index_changed")
     facts = (
-        ("运行编号", run.get("run_id")), ("Git 提交", run.get("git_sha")),
+        ("运行编号", run.get("run_id")), ("Git HEAD", run.get("git_sha")),
         ("开始时间", _display_time(run.get("started_at"))), ("结束时间", _display_time(run.get("finished_at"))),
         ("执行耗时（秒）", run.get("duration_seconds")),
         ("被测软件", f'{run.get("service") or "UNKNOWN"} {run.get("service_version") or "UNKNOWN"}'),
         ("Python", run.get("python_version")), ("Pytest", run.get("pytest_version")),
         ("运行环境", run.get("platform")), ("退出码", result["exit_code"]),
+        ("执行范围状态", source.get("workspace_status")),
+        ("已跟踪执行文件变更", len(tracked) if tracked is not None else None),
+        ("暂存区变更", {True: "有", False: "无"}.get(index_changed)),
+        ("未跟踪执行文件", len(untracked) if untracked is not None else None),
     )
     facts_html = "".join(f"<div><dt>{key}</dt><dd>{_safe(value)}</dd></div>" for key, value in facts)
     files = ("summary.json", "evidence-index.json", "pytest-unit.txt", "pytest-unit.xml",
